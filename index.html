@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Curió 65 Studio.io — Projeto Arquitetônico 3D &amp; Planta 6×25 m</title>
+<style>
+  :root {
+    --bg: #0f1318;
+    --panel: rgba(18, 23, 30, 0.90);
+    --panel-solid: #141921;
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #edf1f7;
+    --muted: #98a4b5;
+    --accent: #d4a373;
+    --accent-2: #52b788;
+    --danger: #e06c75;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); user-select: none; }
+
+  #viewport3d, #viewport2d {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+  }
+  #viewport2d { display: none; background: #f4f1ea; cursor: grab; }
+  #viewport2d:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 14px; right: 14px; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; flex-wrap: wrap;
+  }
+  .glass {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 10px rgba(212, 163, 115, 0.7);
+  }
+  .brand h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.4px; }
+  .brand h1 span { color: var(--accent); }
+  .brand small { display: block; font-size: 11px; color: var(--muted); }
+
+  .toolbar { display: flex; align-items: center; gap: 6px; padding: 6px; flex-wrap: wrap; }
+  .seg { display: flex; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 3px; gap: 3px; }
+  .btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 7px 11px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s ease; white-space: nowrap;
+  }
+  .btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+  .btn.active { background: var(--accent); color: #17130e; }
+  .btn.secondary.active { background: var(--accent-2); color: #0c1c14; }
+  .btn.outline { border: 1px solid var(--border); color: var(--text); }
+  .btn.danger { background: rgba(224,108,117,0.16); color: #ff9da5; border: 1px solid rgba(224,108,117,0.35); }
+  .btn.danger:hover { background: rgba(224,108,117,0.3); }
+
+  /* Left Sidebar */
+  .sidebar {
+    position: fixed; top: 76px; left: 14px; bottom: 14px; width: 296px; z-index: 25;
+    display: flex; flex-direction: column; overflow: hidden; transition: transform 0.25s ease;
+  }
+  .sidebar.collapsed { transform: translateX(-316px); }
+  .sidebar-toggle {
+    position: fixed; top: 76px; left: 320px; z-index: 26;
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--text); font-size: 15px; transition: left 0.25s ease;
+  }
+  .sidebar.collapsed + .sidebar-toggle { left: 14px; }
+
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 11px; font-size: 12px; font-weight: 700; text-align: center;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(212,163,115,0.08); }
+
+  .panel-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+  .section-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--muted); font-weight: 700; margin-top: 4px;
+  }
+  .preset-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .preset-btn {
+    text-align: left; padding: 9px 11px; border-radius: 8px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+    color: var(--text); cursor: pointer; transition: all 0.16s;
+  }
+  .preset-btn:hover { background: rgba(212,163,115,0.13); border-color: rgba(212,163,115,0.45); }
+  .preset-btn.active { background: rgba(212,163,115,0.2); border-color: var(--accent); }
+  .preset-btn strong { display: block; font-size: 12px; }
+  .preset-btn span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .catalog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .cat-item {
+    padding: 9px 8px; border-radius: 8px; text-align: center;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text); cursor: pointer; font-size: 11px; font-weight: 600;
+    transition: all 0.16s;
+  }
+  .cat-item:hover { border-color: var(--accent-2); background: rgba(82,183,136,0.14); }
+  .cat-item small { display: block; color: var(--muted); font-weight: 400; font-size: 10px; margin-top: 2px; }
+
+  .inspector {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .prop-row { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+  .prop-row header { display: flex; justify-content: space-between; color: var(--text); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .color-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatch {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25);
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .swatch:hover { transform: scale(1.15); }
+
+  /* First Person HUD */
+  .fp-hud {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 28;
+    display: none; align-items: center; gap: 14px; padding: 10px 14px;
+  }
+  .fp-hud.visible { display: flex; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; }
+  .dpad button {
+    height: 34px; border-radius: 7px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.08); color: var(--text); font-weight: 700; cursor: pointer;
+  }
+  .dpad button:active { background: var(--accent); color: #17130e; }
+  .room-badge { font-size: 12px; line-height: 1.35; }
+  .room-badge strong { display: block; color: var(--accent); font-size: 13px; }
+
+  /* Minimap */
+  .minimap-wrap {
+    position: fixed; right: 14px; bottom: 14px; z-index: 25;
+    padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .minimap-wrap small { font-size: 10px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  #minimap { border-radius: 6px; background: #1a2028; border: 1px solid var(--border); }
+
+  /* Room Info Toast */
+  .info-pill {
+    position: fixed; right: 14px; top: 76px; z-index: 24;
+    padding: 10px 13px; max-width: 270px; font-size: 11px; line-height: 1.45;
+  }
+  .info-pill strong { display: block; font-size: 12px; color: var(--accent); margin-bottom: 3px; }
+
+  /* WebGL Fallback */
+  #webgl-error {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    align-items: center; justify-content: center; background: #0f1318; padding: 24px;
+  }
+  .error-card {
+    max-width: 480px; padding: 24px; border-radius: 14px;
+    background: #181f29; border: 1px solid var(--border); line-height: 1.6;
+  }
+  .error-card h2 { color: var(--accent); margin-bottom: 8px; font-size: 18px; }
+  .error-card p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+
+  @media (max-width: 820px) {
+    .sidebar { width: 250px; }
+    .sidebar-toggle { left: 274px; }
+    .info-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport3d"></div>
+<canvas id="viewport2d"></canvas>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="brand glass">
+    <div class="brand-dot"></div>
+    <div>
+      <h1>CURIÓ 65 <span>STUDIO.IO</span></h1>
+      <small>6,00 × 25,00 m · Rua Curió, nº 65 · Serra/ES</small>
+    </div>
+  </div>
+
+  <div class="toolbar glass">
+    <div class="seg" id="modeSeg">
+      <button class="btn active" data-mode="orbit">3D ArchViz</button>
+      <button class="btn" data-mode="fp">Andar 1ª Pessoa</button>
+      <button class="btn" data-mode="plan2d">Planta 2D</button>
+    </div>
+    <div class="seg" id="cutSeg">
+      <button class="btn secondary active" data-cut="full">Completa</button>
+      <button class="btn secondary" data-cut="f1">1º Andar</button>
+      <button class="btn secondary" data-cut="f2">2º Andar</button>
+    </div>
+    <div class="seg" id="lightSeg">
+      <button class="btn active" data-light="day">Manhã</button>
+      <button class="btn" data-light="golden">Entardecer</button>
+      <button class="btn" data-light="night">Noite</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar glass" id="sidebar">
+  <div class="tabs">
+    <div class="tab active" data-tab="cameras">Ambientes</div>
+    <div class="tab" data-tab="decor">Decorar &amp; Editar</div>
+  </div>
+
+  <!-- Tab: Cameras & Rooms -->
+  <div class="panel-body" id="tab-cameras">
+    <div class="section-label">1º Andar — Térreo (Pé-direito 3,00 m)</div>
+    <div class="preset-grid" id="presetListF1"></div>
+    <div class="section-label">2º Andar — Superior (Pé-direito 2,85 m)</div>
+    <div class="preset-grid" id="presetListF2"></div>
+  </div>
+
+  <!-- Tab: Decor Editor -->
+  <div class="panel-body" id="tab-decor" style="display:none;">
+    <div class="section-label">Adicionar Item (3D + 2D Sincronizados)</div>
+    <div class="catalog-grid" id="catalogGrid"></div>
+
+    <div class="section-label">Item Selecionado</div>
+    <div class="inspector" id="inspectorBox">
+      <div style="font-size:11px;color:var(--muted);">Clique em um item adicionado (no 3D ou na Planta 2D) para mover, girar, trocar cor ou excluir.</div>
+    </div>
+
+    <div class="section-label">Projeto &amp; Dados</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn outline" id="btnExportJson" style="flex:1;">Exportar JSON</button>
+      <button class="btn danger" id="btnResetDecor" style="flex:1;">Limpar Itens</button>
+    </div>
+  </div>
+</aside>
+<div class="sidebar-toggle glass" id="sidebarToggle" title="Mostrar/Ocultar Painel">❮</div>
+
+<!-- Info Overlay -->
+<div class="info-pill glass" id="infoPill">
+  <strong>Fachada Frontal &amp; Grama Quadrada</strong>
+  Lote 6,00 × 25,00 m. Entrada à esquerda com placas quadradas e grama artificial; garagem 1 carro à direita sob balanço da varanda.
+</div>
+
+<!-- First Person Controls -->
+<div class="fp-hud glass" id="fpHud">
+  <div class="dpad">
+    <div></div><button data-move="fwd">W</button><div></div>
+    <button data-move="left">A</button><button data-move="back">S</button><button data-move="right">D</button>
+  </div>
+  <div class="room-badge">
+    <span style="color:var(--muted);font-size:10px;">ARRASTE PARA OLHAR · WASD PARA ANDAR</span>
+    <strong id="fpRoomName">Corredor Atrás do Sofá</strong>
+    <span id="fpCoords" style="font-size:11px;color:var(--muted);">1º Andar · X: 0,65 m · Z: 6,50 m</span>
+  </div>
+  <button class="btn active" id="btnSwitchFloor">Subir 2º Andar</button>
+</div>
+
+<!-- Live Minimap -->
+<div class="minimap-wrap glass" id="minimapWrap">
+  <small id="minimapTitle">Planta 6×25 m · 1º Andar</small>
+  <canvas id="minimap" width="108" height="270"></canvas>
+</div>
+
+<!-- WebGL Error Fallback -->
+<div id="webgl-error">
+  <div class="error-card">
+    <h2>Aceleração WebGL desativada no navegador</h2>
+    <p>Para abrir a maquete 3D em tempo real, ative <strong>Usar aceleração gráfica quando disponível</strong> nas Configurações do Chrome/Edge e reinicie o navegador.</p>
+    <p>Você ainda pode usar imediatamente a <strong>Planta Técnica 2D</strong> clicando abaixo:</p>
+    <button class="btn active" onclick="document.getElementById('webgl-error').style.display='none'; setMode('plan2d');">Abrir Planta Técnica 2D</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function() {
+  // =========================================================================
+  // 1. DADOS FIÉIS DO PROJETO (6,00 m largura x 25,00 m comprimento)
+  // =========================================================================
+  const LOT_W = 6.0;
+  const LOT_L = 25.0;
+  const H1 = 3.00;
+  const SLAB = 0.15;
+  const Y2 = H1 + SLAB; // 3.15 m
+  const H2 = 2.85;
+  const Y_ROOF = Y2 + H2; // 6.00 m
+
+  const ROOMS_F1 = [
+    { id:'jardim', name:'Grama Artificial em Quadrado', x1:0, x2:2.60, z1:0, z2:5.20, color:'#cfe3c6', desc:'Malha geométrica de placas quadradas 80×80 cm emolduradas por grama artificial até a porta pivotante.' },
+    { id:'garagem', name:'Garagem (1 Carro)', x1:2.60, x2:6.00, z1:0, z2:5.20, color:'#d9d6cf', desc:'Vaga ampla de 3,40 × 5,20 m parcialmente coberta pela varanda superior.' },
+    { id:'corredor', name:'Corredor Atrás do Sofá', x1:0, x2:1.25, z1:5.20, z2:9.90, color:'#e4dfd6', desc:'Circulação livre de 1,10 m atrás do aparador e do sofá — zero trânsito na frente da TV.' },
+    { id:'sala', name:'Sala de Estar', x1:1.25, x2:6.00, z1:5.20, z2:9.90, color:'#ece7df', desc:'Sofá voltado para a parede direita com painel ripado e TV a 3,50 m livres.' },
+    { id:'escada', name:'Escada Linear Vazada', x1:0, x2:1.15, z1:9.90, z2:14.20, color:'#dfd3c3', desc:'16 degraus vazados em madeira maciça sobre viga metálica preta na divisa esquerda.' },
+    { id:'cozinha', name:'Cozinha Integrada', x1:1.15, x2:6.00, z1:9.90, z2:14.20, color:'#e7e4dd', desc:'Bancada em L e península em Granito Preto São Gabriel com 4 banquetas e marcenaria freijó.' },
+    { id:'cafe', name:'Cantinho do Café', x1:0, x2:1.15, z1:14.20, z2:15.30, color:'#dfd7cc', desc:'Aproveitamento sob o patamar superior da escada.' },
+    { id:'galeria', name:'Galeria de Transição', x1:2.25, x2:6.00, z1:14.20, z2:18.30, color:'#e7e3db', desc:'Passagem iluminada pelo Poço de Luz com painel ripado camuflando a entrada do banheiro.' },
+    { id:'poco', name:'Poço de Luz (Aberto)', x1:0, x2:2.25, z1:15.30, z2:16.80, color:'#d4e6d2', desc:'Jardim de inverno aberto até o céu (efeito chaminé), iluminando cozinha, corredor e banheiros.' },
+    { id:'banheiro1', name:'Banheiro Térreo Isolado', x1:0, x2:2.25, z1:16.80, z2:18.30, color:'#dce4e8', desc:'Fora da sala, cozinha e lazer, com janela natural de 1,40 m abrindo diretamente no Poço de Luz.' },
+    { id:'servico', name:'Área de Serviço', x1:0, x2:2.25, z1:18.30, z2:20.30, color:'#dde1e4', desc:'Mesma parede hidráulica do banheiro; fechamento ventilado em cobogó.' },
+    { id:'gourmet', name:'Área de Lazer Gourmet', x1:2.25, x2:6.00, z1:18.30, z2:20.30, color:'#e7dfd2', desc:'Churrasqueira em tijolinho/pedra e pia de apoio em Granito Preto.' },
+    { id:'mesa', name:'Salão Gourmet — Mesa Grande', x1:0, x2:6.00, z1:20.30, z2:22.50, color:'#e7dfd2', desc:'Mesa rústica de madeira para 8–10 lugares sob pergolado amadeirado, aberto aos fundos.' },
+    { id:'natureza', name:'Jardim Biofílico / Natureza', x1:0, x2:6.00, z1:22.50, z2:25.00, color:'#beddb9', desc:'Ambiente aberto voltado para a natureza: jardim vertical, plantas tropicais, deck lounge e chuveirão.' }
+  ];
+
+  const ROOMS_F2 = [
+    { id:'recuo', name:'Recuo Frontal (Vazio)', x1:0, x2:6.00, z1:0, z2:3.70, color:'#eeece7', desc:'Área livre sobre garagem e entrada de grama artificial.' },
+    { id:'varanda', name:'Varanda Suíte Master', x1:0, x2:6.00, z1:3.70, z2:5.20, color:'#e2d7c6', desc:'Guarda-corpo em vidro temperado, forro ripado e duas poltronas.' },
+    { id:'suite', name:'1º Quarto — Suíte Master', x1:0, x2:6.00, z1:5.20, z2:8.20, color:'#ece4d8', desc:'Frente da casa, cama King, cabeceira ripada iluminada e porta-balcão.' },
+    { id:'acesso_suite', name:'Penteadeira / Acesso Suíte', x1:0, x2:2.25, z1:8.20, z2:9.90, color:'#e6dfd4', desc:'Transição privativa entre dormitório, closet e banheiro.' },
+    { id:'closet', name:'Closet Master', x1:2.25, x2:6.00, z1:8.20, z2:9.90, color:'#e3d8c9', desc:'Armários em L com iluminação quente.' },
+    { id:'banho_suite', name:'Banheiro Privado Suíte', x1:2.25, x2:6.00, z1:9.90, z2:11.80, color:'#dce4e8', desc:'Cuba dupla em granito preto, box amplo e claraboia zenital.' },
+    { id:'vao_escada', name:'Vão Escada Linear', x1:0, x2:1.15, z1:9.90, z2:14.20, color:'#d8cbb8', desc:'Vão alinhado ao térreo com guarda-corpo de vidro.' },
+    { id:'corredor2', name:'Corredor Superior', x1:1.15, x2:2.25, z1:9.90, z2:14.20, color:'#e6e1d9', desc:'Distribuição limpa ligando escada, suíte e depósito.' },
+    { id:'deposito', name:'2º Quarto — Depósito', x1:2.25, x2:6.00, z1:11.80, z2:14.20, color:'#e2e0db', desc:'Depósito organizado com estantes em U do piso ao teto.' },
+    { id:'hall2', name:'Patamar / Hall Central', x1:0, x2:3.35, z1:14.20, z2:15.30, color:'#e6e1d9', desc:'Chegada da escada distribuindo frente e fundos.' },
+    { id:'poco2', name:'Poço de Luz (Vazio)', x1:0, x2:2.25, z1:15.30, z2:16.80, color:'#d4e6d2', desc:'Abertura alinhada até a cobertura trazendo luz natural ao corredor.' },
+    { id:'corredor2b', name:'Corredor Poço de Luz', x1:2.25, x2:3.35, z1:15.30, z2:18.30, color:'#e6e1d9', desc:'Face envidraçada voltada para o jardim de inverno.' },
+    { id:'banho2', name:'Banheiro Social Sup.', x1:0, x2:2.25, z1:16.80, z2:18.30, color:'#dce4e8', desc:'Alinhado sobre o banheiro térreo com janela natural no poço de luz.' },
+    { id:'escritorio', name:'4º Quarto — Escritório', x1:3.35, x2:6.00, z1:14.20, z2:18.30, color:'#e6e2da', desc:'Mesa ampla em L, estante e porta-balcão direta para o Terraço Verde.' },
+    { id:'visita', name:'3º Quarto de Visita', x1:0, x2:3.50, z1:18.30, z2:21.30, color:'#ece4d8', desc:'Cama de casal, armário 1,80 m e janelão voltado à natureza dos fundos.' },
+    { id:'terraco', name:'Terraço Verde Fundos', x1:3.50, x2:6.00, z1:18.30, z2:21.30, color:'#cde0c6', desc:'Deck, floreira tropical e pergolado integrados ao escritório.' }
+  ];
+
+  const PRESETS = [
+    { id:'fachada', floor:1, cut:'full', label:'Fachada & Grama Quadrada', sub:'Entrada 6 m · Garagem + Pedra Natural', pos:[-5.5, 5.2, -7.2], target:[3.0, 2.7, 4.5], fp:[1.3, 1.65, 1.2], yaw:0.2 },
+    { id:'corredor', floor:1, cut:'f1', label:'Corredor Atrás do Sofá', sub:'Passagem livre 1,10 m · Zero cruzamento TV', pos:[-2.2, 6.2, 4.0], target:[3.2, 1.1, 8.0], fp:[0.65, 1.65, 6.2], yaw:0.15 },
+    { id:'cozinha', floor:1, cut:'f1', label:'Cozinha Granito Preto & Escada', sub:'Bancada em L + Península + 16 degraus', pos:[11.5, 6.8, 8.2], target:[3.2, 1.0, 12.2], fp:[2.4, 1.65, 10.2], yaw:-0.5 },
+    { id:'poco', floor:1, cut:'f1', label:'Poço de Luz & Banheiro Isolado', sub:'Efeito chaminé + Janela natural 1,40 m', pos:[10.5, 6.8, 16.0], target:[2.2, 1.2, 16.5], fp:[3.6, 1.65, 16.1], yaw:1.6 },
+    { id:'gourmet', floor:1, cut:'f1', label:'Área Gourmet & Jardim Biofílico', sub:'Churrasqueira + Mesa 8–10 lug. + Natureza', pos:[11.8, 6.8, 25.5], target:[3.0, 1.1, 21.8], fp:[3.2, 1.65, 20.6], yaw:0.0 },
+    { id:'suite', floor:2, cut:'f2', label:'Suíte Master, Varanda & Closet', sub:'Frente 2º Andar + Banheiro Privado', pos:[-3.5, 9.2, 2.2], target:[3.0, 4.2, 7.6], fp:[2.8, Y2+1.65, 5.6], yaw:0.0 },
+    { id:'escritorio', floor:2, cut:'f2', label:'Escritório, Terraço & Visita', sub:'Fundos 2º Andar + Vista para Natureza', pos:[11.5, 9.2, 22.8], target:[3.2, 4.2, 18.2], fp:[4.6, Y2+1.65, 16.2], yaw:0.0 },
+    { id:'aerea', floor:1, cut:'full', label:'Vista Aérea Completa (6×25 m)', sub:'Volumetria geral + Cobertura e Quintal', pos:[16.5, 16.5, 12.5], target:[3.0, 2.2, 12.5], fp:[1.3, 1.65, 1.2], yaw:0.0 }
+  ];
+
+  const CATALOG = [
+    { type:'armchair', label:'Poltrona', dims:'0,85×0,85 m', w:0.85, d:0.85, h:0.82, color:'#c9b99b' },
+    { type:'plant', label:'Palmeira Vaso', dims:'0,65×0,65 m', w:0.65, d:0.65, h:1.75, color:'#2d6a4f' },
+    { type:'table_round', label:'Mesa Redonda', dims:'1,10×1,10 m', w:1.10, d:1.10, h:0.76, color:'#8d5b3a' },
+    { type:'lamp', label:'Luminária Piso', dims:'0,45×0,45 m', w:0.45, d:0.45, h:1.68, color:'#e9c46a' },
+    { type:'console', label:'Aparador', dims:'1,40×0,42 m', w:1.40, d:0.42, h:0.80, color:'#7f4f24' },
+    { type:'puff', label:'Puff Linho', dims:'0,60×0,60 m', w:0.60, d:0.60, h:0.44, color:'#d6cec2' },
+    { type:'shelf', label:'Estante Metal', dims:'1,20×0,38 m', w:1.20, d:0.38, h:2.00, color:'#2b2d30' },
+    { type:'lounger', label:'Espreguiçadeira', dims:'0,75×1,85 m', w:0.75, d:1.85, h:0.55, color:'#a47148' }
+  ];
+
+  const SWATCHES = ['#c9b99b','#8d5b3a','#2b2d30','#1b1d20','#d6cec2','#2d6a4f','#b08968','#4a5759'];
+
+  // Estado Global
+  let state = {
+    mode: 'orbit',   // orbit | fp | plan2d
+    cut: 'full',     // full | f1 | f2
+    light: 'day',    // day | golden | night
+    fpFloor: 1,
+    fpPos: new THREE.Vector3(0.65, 1.65, 6.2),
+    fpYaw: 0,
+    fpPitch: -0.04,
+    selectedItemId: null,
+    items: []
+  };
+
+  try {
+    const saved = localStorage.getItem('curio65_studio_decor_v1');
+    if (saved) state.items = JSON.parse(saved);
+  } catch (e) {}
+
+  function saveItems() {
+    try { localStorage.setItem('curio65_studio_decor_v1', JSON.stringify(state.items)); } catch (e) {}
+  }
+
+  // =========================================================================
+  // 2. TEXTURAS PROCEDURAIS REALISTAS (PBR)
+  // =========================================================================
+  function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    drawFn(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  const texStone = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#5c5852'; ctx.fillRect(0, 0, w, h);
+    const rows = 10;
+    for (let r = 0; r < rows; r++) {
+      let x = (r % 2) * -32;
+      const rh = h / rows;
+      while (x < w) {
+        const bw = 64 + Math.random() * 68;
+        const v = 108 + Math.floor(Math.random() * 44);
+        ctx.fillStyle = `rgb(${v + 8}, ${v + 3}, ${v - 5})`;
+        ctx.fillRect(x + 2, r * rh + 2, bw - 4, rh - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(x + 2, r * rh + 2, bw - 4, 6);
+        x += bw;
+      }
+    }
+  }, 2, 2);
+
+  const texWoodSlats = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#2d1c10'; ctx.fillRect(0, 0, w, h);
+    const slats = 14;
+    const sw = w / slats;
+    for (let i = 0; i < slats; i++) {
+      const tone = 152 + Math.floor((Math.sin(i * 1.7) * 0.5 + 0.5) * 28);
+      ctx.fillStyle = `rgb(${tone}, ${Math.floor(tone * 0.63)}, ${Math.floor(tone * 0.36)})`;
+      ctx.fillRect(i * sw + 3, 0, sw - 7, h);
+      ctx.fillStyle = 'rgba(255,230,200,0.08)';
+      ctx.fillRect(i * sw + 3, 0, 4, h);
+    }
+  }, 2, 1);
+
+  const texWoodPlank = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#b9936c'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) {
+      const y = i * 64;
+      const t = 174 + Math.floor(Math.random() * 24);
+      ctx.fillStyle = `rgb(${t}, ${Math.floor(t * 0.78)}, ${Math.floor(t * 0.56)})`;
+      ctx.fillRect(0, y + 1, w, 62);
+      ctx.strokeStyle = 'rgba(70,40,18,0.16)';
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+  }, 3, 3);
+
+  const texConcrete = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#d8d4cc'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3200; i++) {
+      const g = 195 + Math.floor(Math.random() * 35);
+      ctx.fillStyle = `rgba(${g},${g-2},${g-6},0.25)`;
+      ctx.fillRect(Math.random()*w, Math.random()*h, 4, 4);
+    }
+    ctx.strokeStyle = 'rgba(90,85,78,0.22)'; ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 254, 254); ctx.strokeRect(256, 1, 255, 254);
+    ctx.strokeRect(1, 256, 254, 255); ctx.strokeRect(256, 256, 255, 255);
+  }, 4, 10);
+
+  const texGranite = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#15171a'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2400; i++) {
+      const v = 30 + Math.floor(Math.random() * 65);
+      ctx.fillStyle = `rgba(${v},${v+2},${v+5},0.35)`;
+      ctx.fillRect(Math.random()*w, Math.random()*h, 2, 2);
+    }
+  }, 2, 2);
+
+  const texBrick = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#8b7e74'; ctx.fillRect(0, 0, w, h);
+    for (let r = 0; r < 8; r++) {
+      const off = (r % 2) * 32;
+      for (let c = -1; c < 5; c++) {
+        const v = 135 + Math.floor(Math.random() * 30);
+        ctx.fillStyle = `rgb(${v}, ${Math.floor(v*0.46)}, ${Math.floor(v*0.33)})`;
+        ctx.fillRect(c * 64 + off + 2, r * 32 + 2, 60, 28);
+      }
+    }
+  }, 2, 2);
+
+  const texGrass = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#386e34'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4500; i++) {
+      const g = 92 + Math.floor(Math.random() * 68);
+      ctx.fillStyle = `rgb(${Math.floor(g*0.48)}, ${g}, ${Math.floor(g*0.42)})`;
+      ctx.fillRect(Math.random()*w, Math.random()*h, 2, 5);
+    }
+  }, 3, 5);
+
+  // Materiais Compartilhados
+  const mat = {
+    wallExt: new THREE.MeshStandardMaterial({ color: 0xefece6, roughness: 0.86 }),
+    wallInt: new THREE.MeshStandardMaterial({ color: 0xf4f1eb, roughness: 0.88 }),
+    wallLot: new THREE.MeshStandardMaterial({ color: 0xd9d5cd, roughness: 0.9 }),
+    stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.92 }),
+    woodSlats: new THREE.MeshStandardMaterial({ map: texWoodSlats, roughness: 0.65 }),
+    woodSolid: new THREE.MeshStandardMaterial({ color: 0x8d5b3a, roughness: 0.58 }),
+    woodFloor: new THREE.MeshStandardMaterial({ map: texWoodPlank, roughness: 0.62 }),
+    concrete: new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.55 }),
+    garageFloor: new THREE.MeshStandardMaterial({ color: 0xbdb9b1, roughness: 0.82 }),
+    granite: new THREE.MeshStandardMaterial({ map: texGranite, roughness: 0.16, metalness: 0.25 }),
+    brick: new THREE.MeshStandardMaterial({ map: texBrick, roughness: 0.88 }),
+    metalBlack: new THREE.MeshStandardMaterial({ color: 0x1e2126, roughness: 0.38, metalness: 0.72 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xdbf0f7, transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.1 }),
+    grass: new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.95 }),
+    paver: new THREE.MeshStandardMaterial({ color: 0xe2dfd8, roughness: 0.75 }),
+    linen: new THREE.MeshStandardMaterial({ color: 0xddd6ca, roughness: 0.92 }),
+    linenDark: new THREE.MeshStandardMaterial({ color: 0x6c655c, roughness: 0.9 }),
+    ceramic: new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.2 }),
+    foliage1: new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 }),
+    foliage2: new THREE.MeshStandardMaterial({ color: 0x40916c, roughness: 0.82 }),
+    foliage3: new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.78 }),
+    ledWarm: new THREE.MeshStandardMaterial({ color: 0xffdfad, emissive: 0xffb766, emissiveIntensity: 0.6 })
+  };
+
+  // =========================================================================
+  // 3. ENGINE 3D THREE.JS (COM VERIFICAÇÃO SEGURA WEBGL)
+  // =========================================================================
+  let renderer, scene, camera, controls, sunLight, hemiLight, ambientLight;
+  let warmLights = [];
+  let grpEnv = new THREE.Group();
+  let grpF1 = new THREE.Group();
+  let grpF2 = new THREE.Group();
+  let grpRoof = new THREE.Group();
+  let grpDecor = new THREE.Group();
+  let webglReady = false;
+
+  const container3d = document.getElementById('viewport3d');
+
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container3d.appendChild(renderer.domElement);
+    webglReady = true;
+  } catch (err) {
+    document.getElementById('webgl-error').style.display = 'flex';
+  }
+
+  if (webglReady) {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcce0f5);
+    scene.fog = new THREE.Fog(0xcce0f5, 34, 90);
+
+    camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 160);
+    camera.position.set(-5.5, 5.2, -7.2);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.minDistance = 2.2;
+    controls.maxDistance = 42;
+    controls.target.set(3.0, 2.7, 4.5);
+
+    hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x7b7164, 0.72);
+    scene.add(hemiLight);
+
+    ambientLight = new THREE.AmbientLight(0xffffff, 0.24);
+    scene.add(ambientLight);
+
+    sunLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+    sunLight.position.set(-14, 22, -10);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 65;
+    sunLight.shadow.camera.left = -20;
+    sunLight.shadow.camera.right = 20;
+    sunLight.shadow.camera.top = 24;
+    sunLight.shadow.camera.bottom = -20;
+    sunLight.shadow.bias = -0.0004;
+    scene.add(sunLight);
+
+    scene.add(grpEnv, grpF1, grpF2, grpRoof, grpDecor);
+
+    // Helpers de geometria
+    function addBox(parent, w, h, d, x, y, z, material, cast = true, receive = true) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      m.position.set(x, y, z);
+      m.castShadow = cast;
+      m.receiveShadow = receive;
+      parent.add(m);
+      return m;
+    }
+
+    function addWall(parent, x1, z1, x2, z2, yBase, height, thick, material) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, height, thick), material);
+      m.position.set((x1 + x2) / 2, yBase + height / 2, (z1 + z2) / 2);
+      m.rotation.y = -Math.atan2(dz, dx);
+      m.castShadow = true; m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addWarmLight(parent, x, y, z, intensity = 0.6, dist = 7) {
+      const pl = new THREE.PointLight(0xffc982, intensity, dist, 1.7);
+      pl.position.set(x, y, z);
+      parent.add(pl);
+      warmLights.push({ light: pl, base: intensity });
+      return pl;
+    }
+
+    function addTropicalPlant(parent, x, y, z, scale = 1) {
+      const g = new THREE.Group();
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18*scale, 0.13*scale, 0.34*scale, 10), mat.wallLot);
+      pot.position.y = 0.17*scale; pot.castShadow = true; g.add(pot);
+      const foliageMats = [mat.foliage1, mat.foliage2, mat.foliage3];
+      for (let i = 0; i < 7; i++) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.22*scale, 0.72*scale, 5), foliageMats[i % 3]);
+        const ang = (i / 7) * Math.PI * 2;
+        leaf.position.set(Math.cos(ang)*0.14*scale, (0.52 + (i%3)*0.16)*scale, Math.sin(ang)*0.14*scale);
+        leaf.rotation.z = Math.cos(ang) * 0.45;
+        leaf.rotation.x = Math.sin(ang) * 0.45;
+        leaf.castShadow = true;
+        g.add(leaf);
+      }
+      g.position.set(x, y, z);
+      parent.add(g);
+    }
+
+    // -----------------------------------------------------------------------
+    // ENTORNO (Rua Curió, Calçada, Muros de Divisa)
+    // -----------------------------------------------------------------------
+    addBox(grpEnv, 60, 0.2, 70, 3.0, -0.22, 12.5, new THREE.MeshStandardMaterial({ color: 0xb7c2b0, roughness: 0.96 }), false, true);
+    // Asfalto Rua Curió
+    addBox(grpEnv, 30, 0.08, 7.5, 3.0, -0.10, -5.8, new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.92 }), false, true);
+    // Calçada
+    addBox(grpEnv, 30, 0.10, 2.1, 3.0, -0.06, -1.05, mat.paver, false, true);
+    // Muros de divisa baixos na frente e nos fundos
+    addBox(grpEnv, 0.15, 2.35, 5.20, 0.075, 1.175, 2.60, mat.stone); // Muro esquerdo frontal em pedra natural
+    addBox(grpEnv, 0.15, 2.20, 5.20, 5.925, 1.10, 2.60, mat.wallExt); // Muro direito frontal
+    addBox(grpEnv, 0.15, 2.60, 6.70, 0.075, 1.30, 21.65, mat.wallLot); // Muro esquerdo fundos
+    addBox(grpEnv, 0.15, 2.60, 6.70, 5.925, 1.30, 21.65, mat.wallLot); // Muro direito fundos
+    addBox(grpEnv, 6.00, 2.85, 0.18, 3.00, 1.425, 24.91, mat.wallLot); // Muro de fundo
+
+    // -----------------------------------------------------------------------
+    // 1º ANDAR (TÉRREO — Nível 0,00 m a 3,00 m)
+    // -----------------------------------------------------------------------
+    // Laje de piso principal interno
+    addBox(grpF1, 6.00, 0.12, 18.0, 3.00, -0.06, 14.20, mat.concrete, false, true);
+
+    // FRENTE ESQUERDA (0–2.60 x 0–5.20): GRAMA ARTIFICIAL EM QUADRADOS + PISANTES QUADRADOS
+    addBox(grpF1, 2.52, 0.08, 5.20, 1.34, -0.04, 2.60, mat.grass, false, true);
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 2; col++) {
+        const px = 0.72 + col * 1.16;
+        const pz = 0.65 + row * 1.22;
+        addBox(grpF1, 0.84, 0.045, 0.84, px, 0.015, pz, mat.paver, false, true);
+      }
+    }
+    // Arandelas quentes no muro de pedra natural
+    addBox(grpF1, 0.08, 0.24, 0.10, 0.18, 1.65, 1.6, mat.metalBlack);
+    addBox(grpF1, 0.08, 0.24, 0.10, 0.18, 1.65, 3.6, mat.metalBlack);
+    addWarmLight(grpF1, 0.45, 1.7, 1.6, 0.45, 5);
+    addWarmLight(grpF1, 0.45, 1.7, 3.6, 0.45, 5);
+
+    // FRENTE DIREITA (2.60–6.00 x 0–5.20): GARAGEM 1 CARRO
+    addBox(grpF1, 3.32, 0.08, 5.20, 4.26, -0.04, 2.60, mat.garageFloor, false, true);
+    // Portão frontal ripado semiaberto (estética moderna)
+    addBox(grpF1, 0.12, 2.35, 0.12, 2.62, 1.175, 0.12, mat.metalBlack);
+    addBox(grpF1, 3.20, 0.10, 0.10, 4.26, 2.32, 0.12, mat.metalBlack);
+    // Carro moderno estilizado na garagem
+    const car = new THREE.Group();
+    addBox(car, 1.78, 0.56, 4.15, 0, 0.48, 0, new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.25, metalness: 0.7 }));
+    addBox(car, 1.54, 0.48, 2.05, 0, 0.96, 0.18, new THREE.MeshStandardMaterial({ color: 0x222830, roughness: 0.15, metalness: 0.8 }));
+    for (const wx of [-0.88, 0.88]) for (const wz of [-1.25, 1.25]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.22, 16), mat.metalBlack);
+      wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, 0.30, wz); car.add(wheel);
+    }
+    car.position.set(4.30, 0, 2.75);
+    grpF1.add(car);
+
+    // PAREDES EXTERNAS LATERAIS TÉRREO (Z: 5.20 a 18.30)
+    addBox(grpF1, 0.15, H1, 13.10, 0.075, H1/2, 11.75, mat.wallExt); // Esquerda
+    addBox(grpF1, 0.15, H1, 13.10, 5.925, H1/2, 11.75, mat.wallExt); // Direita
+
+    // PAREDE FRONTAL DA SALA (Z = 5.20) — Porta pivotante à esquerda + Janelão panorâmico
+    addBox(grpF1, 0.95, 2.45, 0.08, 0.68, 1.225, 5.20, mat.woodSolid); // Porta social pivotante
+    addBox(grpF1, 1.05, 0.55, 0.15, 0.68, 2.725, 5.20, mat.wallExt);   // Bandeira acima porta
+    addBox(grpF1, 0.35, H1, 0.15, 1.38, H1/2, 5.20, mat.wallExt);      // Pilar divisa entrada/janela
+    addBox(grpF1, 3.20, 0.45, 0.15, 3.15, 0.225, 5.20, mat.wallExt);   // Peitoril janela
+    addBox(grpF1, 3.20, 2.00, 0.06, 3.15, 1.45, 5.20, mat.glass, false, false);
+    addBox(grpF1, 3.20, 0.55, 0.15, 3.15, 2.725, 5.20, mat.wallExt);
+    addBox(grpF1, 1.25, H1, 0.15, 5.38, H1/2, 5.20, mat.wallExt);
+
+    // CORREDOR ATRÁS DO SOFÁ (X: 0–1.25, Z: 5.20–9.90) + SALA DE ESTAR (X: 1.25–6.00)
+    addBox(grpF1, 0.36, 0.78, 2.55, 1.46, 0.39, 7.55, mat.woodSolid);  // Aparador nas costas do sofá
+    addBox(grpF1, 0.96, 0.42, 2.65, 2.16, 0.21, 7.55, mat.linen);      // Assento sofá
+    addBox(grpF1, 0.24, 0.80, 2.65, 1.76, 0.40, 7.55, mat.linen);      // Encosto sofá (virado p/ direita!)
+    addBox(grpF1, 0.96, 0.58, 0.20, 2.16, 0.29, 6.28, mat.linen);      // Braço sofá
+    addBox(grpF1, 0.96, 0.58, 0.20, 2.16, 0.29, 8.82, mat.linen);      // Braço sofá
+    addBox(grpF1, 2.60, 0.02, 3.20, 3.65, 0.01, 7.55, new THREE.MeshStandardMaterial({ color: 0xcbc2b4, roughness: 0.96 }), false, true); // Tapete
+    addBox(grpF1, 0.85, 0.34, 1.15, 3.65, 0.17, 7.55, mat.woodSolid);  // Mesa de centro
+    // Painel ripado com TV na parede direita (X = 5.80)
+    addBox(grpF1, 0.08, 2.75, 3.20, 5.81, 1.38, 7.55, mat.woodSlats);
+    addBox(grpF1, 0.42, 0.38, 2.60, 5.62, 0.36, 7.55, mat.wallInt);    // Rack suspenso
+    addBox(grpF1, 0.06, 0.92, 1.56, 5.74, 1.38, 7.55, mat.metalBlack); // TV 65"
+    addBox(grpF1, 0.03, 2.60, 0.04, 5.79, 1.38, 5.95, mat.ledWarm, false, false);
+    addBox(grpF1, 0.03, 2.60, 0.04, 5.79, 1.38, 9.15, mat.ledWarm, false, false);
+    addWarmLight(grpF1, 3.5, 2.75, 7.55, 0.55, 8);
+
+    // ESCADA LINEAR OTIMIZADA (X: 0.15–1.15, Z: 9.90–14.20) — 16 degraus vazados
+    for (let s = 0; s < 16; s++) {
+      const sy = 0.18 + s * (Y2 / 16.5);
+      const sz = 10.05 + s * 0.265;
+      addBox(grpF1, 0.98, 0.055, 0.27, 0.65, sy, sz, mat.woodSolid);
+      addBox(grpF1, 0.12, 0.14, 0.27, 0.65, sy - 0.09, sz, mat.metalBlack);
+    }
+    // Guarda-corpo de vidro da escada
+    addBox(grpF1, 0.04, 1.10, 4.30, 1.16, 1.85, 12.05, mat.glass, false, false);
+    // Cantinho do café sob patamar (Z: 14.20–15.30)
+    addBox(grpF1, 0.95, 0.90, 0.95, 0.65, 0.45, 14.75, mat.woodSolid);
+    addBox(grpF1, 0.98, 0.04, 0.98, 0.65, 0.92, 14.75, mat.granite);
+
+    // COZINHA INTEGRADA (X: 1.15–6.00, Z: 9.90–14.20) — BANCADA EM GRANITO PRETO
+    // Península em Granito Preto (Z = 10.25)
+    addBox(grpF1, 2.45, 0.88, 0.72, 4.10, 0.44, 10.25, mat.woodSolid);
+    addBox(grpF1, 2.52, 0.05, 0.80, 4.10, 0.905, 10.25, mat.granite);
+    // Bancada lateral direita em Granito Preto (X = 5.48)
+    addBox(grpF1, 0.68, 0.88, 3.85, 5.50, 0.44, 12.18, mat.woodSolid);
+    addBox(grpF1, 0.72, 0.05, 3.90, 5.49, 0.905, 12.18, mat.granite);
+    // Cooktop + pia + armários superiores + geladeira inox
+    addBox(grpF1, 0.52, 0.02, 0.78, 5.46, 0.94, 11.45, mat.metalBlack);
+    addBox(grpF1, 0.44, 0.03, 0.62, 5.46, 0.93, 12.85, mat.metalBlack);
+    addBox(grpF1, 0.38, 0.78, 2.75, 5.64, 2.15, 11.80, mat.woodSlats);
+    addBox(grpF1, 0.72, 1.88, 0.82, 5.46, 0.94, 14.48, new THREE.MeshStandardMaterial({ color: 0xb6bec6, roughness: 0.25, metalness: 0.78 }));
+    // 4 Banquetas na península
+    for (let b = 0; b < 4; b++) {
+      const bx = 3.15 + b * 0.62;
+      addBox(grpF1, 0.36, 0.06, 0.36, bx, 0.64, 9.62, mat.woodSolid);
+      addBox(grpF1, 0.06, 0.62, 0.06, bx, 0.31, 9.62, mat.metalBlack);
+    }
+    // 3 Pendentes quentes sobre a península
+    for (let p = 0; p < 3; p++) {
+      const px = 3.35 + p * 0.72;
+      addBox(grpF1, 0.02, 0.75, 0.02, px, 2.62, 10.25, mat.metalBlack);
+      addBox(grpF1, 0.16, 0.14, 0.16, px, 2.20, 10.25, mat.ledWarm, false, false);
+    }
+    addWarmLight(grpF1, 4.1, 2.55, 11.4, 0.6, 8);
+
+    // POÇO DE LUZ (X: 0.15–2.25, Z: 15.30–16.80) — ABERTO ATÉ O CÉU
+    addBox(grpF1, 2.08, 0.06, 1.48, 1.20, 0.02, 16.05, mat.paver, false, true);
+    addBox(grpF1, 0.10, H1, 1.48, 0.18, H1/2, 16.05, mat.stone); // Parede pedra no poço
+    addTropicalPlant(grpF1, 0.65, 0.05, 15.85, 0.95);
+    addTropicalPlant(grpF1, 0.75, 0.05, 16.38, 0.78);
+    // Vidro separando poço da galeria + parede de fechamento frontal do poço
+    addWall(grpF1, 0.15, 15.30, 2.25, 15.30, 0, H1, 0.12, mat.wallInt);
+    addBox(grpF1, 0.06, 2.80, 1.50, 2.25, 1.40, 16.05, mat.glass, false, false);
+
+    // BANHEIRO TÉRREO ISOLADO (X: 0.15–2.25, Z: 16.80–18.30)
+    // Parede norte (Z = 16.80) com JANELA DE 1,40 m abrindo pro Poço de Luz!
+    addBox(grpF1, 2.10, 1.25, 0.12, 1.20, 0.625, 16.80, mat.wallInt);
+    addBox(grpF1, 0.35, 1.75, 0.12, 0.32, 2.125, 16.80, mat.wallInt);
+    addBox(grpF1, 0.35, 1.75, 0.12, 2.08, 2.125, 16.80, mat.wallInt);
+    addBox(grpF1, 1.40, 0.95, 0.05, 1.20, 1.75, 16.80, mat.glass, false, false);
+    addBox(grpF1, 1.40, 0.75, 0.12, 1.20, 2.625, 16.80, mat.wallInt);
+    // Parede sul do banheiro (Z = 18.30 — parede hidráulica compartilhada)
+    addWall(grpF1, 0.15, 18.30, 2.25, 18.30, 0, H1, 0.14, mat.wallInt);
+    // Painel ripado na galeria ocultando a porta do banheiro (X = 2.25)
+    addBox(grpF1, 0.12, H1, 0.65, 2.25, H1/2, 17.98, mat.woodSlats);
+    addBox(grpF1, 0.06, 2.15, 0.76, 2.25, 1.075, 17.24, mat.woodSlats); // Porta camuflada
+    addBox(grpF1, 0.12, 0.85, 0.82, 2.25, 2.575, 17.24, mat.woodSlats);
+    // Louças e bancada em granito preto do banheiro térreo
+    addBox(grpF1, 0.95, 0.82, 0.45, 1.55, 0.41, 18.00, mat.granite);
+    addBox(grpF1, 0.36, 0.12, 0.30, 1.55, 0.88, 18.00, mat.ceramic);
+    addBox(grpF1, 0.05, 2.00, 1.38, 1.02, 1.00, 17.55, mat.glass, false, false); // Box vidro
+    addBox(grpF1, 0.38, 0.42, 0.56, 1.45, 0.21, 17.16, mat.ceramic); // Vaso
+
+    // PORTA DE CORRER DE VIDRO DA GALERIA PARA O LAZER (Z = 18.30, X: 2.25–5.85)
+    addBox(grpF1, 3.55, 2.65, 0.06, 4.05, 1.325, 18.30, mat.glass, false, false);
+    addBox(grpF1, 3.60, 0.35, 0.14, 4.05, 2.825, 18.30, mat.wallExt);
+
+    // ÁREA DE SERVIÇO (X: 0.15–2.25, Z: 18.30–20.30) com COBOGÓS
+    addBox(grpF1, 1.55, 0.86, 0.55, 0.95, 0.43, 18.62, mat.granite);
+    addBox(grpF1, 0.62, 0.85, 0.60, 0.50, 0.425, 19.65, mat.ceramic); // Lava e seca
+    // Parede vazada de cobogós (X = 2.25 e Z = 20.30)
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 5; c++) {
+        addBox(grpF1, 0.12, 0.28, 0.28, 2.25, 0.25 + r*0.42, 18.50 + c*0.38, mat.wallExt);
+      }
+      for (let c = 0; c < 4; c++) {
+        addBox(grpF1, 0.32, 0.28, 0.12, 0.42 + c*0.46, 0.25 + r*0.42, 20.28, mat.wallExt);
+      }
+    }
+
+    // ÁREA DE LAZER GOURMET (X: 2.25–6.00 Z: 18.30–20.30 + Largura total Z: 20.30–22.50)
+    // Churrasqueira em tijolinho + bancada granito preto
+    addBox(grpF1, 0.88, 3.00, 1.15, 5.40, 1.50, 19.05, mat.brick);
+    addBox(grpF1, 0.66, 0.60, 0.72, 5.26, 1.18, 19.05, mat.metalBlack); // Boca churrasqueira
+    addBox(grpF1, 0.68, 0.88, 1.75, 5.50, 0.44, 20.52, mat.woodSolid);
+    addBox(grpF1, 0.72, 0.05, 1.80, 5.49, 0.905, 20.52, mat.granite);
+    // Mesa grande rústica (8–10 lugares) em Z = 21.35
+    addBox(grpF1, 2.85, 0.08, 1.08, 2.85, 0.76, 21.40, mat.woodSolid);
+    addBox(grpF1, 0.10, 0.74, 0.90, 1.70, 0.37, 21.40, mat.metalBlack);
+    addBox(grpF1, 0.10, 0.74, 0.90, 4.00, 0.37, 21.40, mat.metalBlack);
+    for (let i = 0; i < 4; i++) {
+      const cx = 1.85 + i * 0.66;
+      addBox(grpF1, 0.42, 0.45, 0.42, cx, 0.225, 20.58, mat.linenDark);
+      addBox(grpF1, 0.42, 0.45, 0.42, cx, 0.225, 22.22, mat.linenDark);
+    }
+    // Pergolado de madeira sobre o Salão Gourmet (Z: 20.30–22.50)
+    addBox(grpF1, 5.80, 0.14, 0.14, 3.00, 2.95, 22.45, mat.woodSolid);
+    for (let v = 0; v < 9; v++) {
+      addBox(grpF1, 0.10, 0.16, 2.30, 0.45 + v * 0.64, 2.96, 21.35, mat.woodSolid);
+    }
+    addWarmLight(grpF1, 3.0, 2.65, 21.35, 0.65, 8);
+
+    // AMBIENTE DE NATUREZA E PLANTAS / JARDIM BIOFÍLICO (Z: 22.50–25.00)
+    addBox(grpF1, 5.72, 0.08, 2.45, 3.00, -0.04, 23.70, mat.grass, false, true);
+    // Deck elevado de madeira com banco lounge
+    addBox(grpF1, 3.35, 0.10, 1.75, 2.05, 0.05, 23.60, mat.woodFloor, false, true);
+    addBox(grpF1, 1.90, 0.42, 0.72, 2.05, 0.31, 23.95, mat.woodSolid);
+    addBox(grpF1, 1.82, 0.12, 0.64, 2.05, 0.56, 23.95, mat.linen);
+    // Jardim Vertical denso no muro dos fundos (Z = 24.72)
+    addBox(grpF1, 5.55, 2.35, 0.16, 3.00, 1.40, 24.74, mat.foliage3);
+    for (let j = 0; j < 14; j++) {
+      addBox(grpF1, 0.42, 0.38, 0.18, 0.55 + (j % 7)*0.82, 0.85 + Math.floor(j/7)*0.95, 24.64, j%2 ? mat.foliage1 : mat.foliage2);
+    }
+    // Folhagens tropicais em camadas
+    addTropicalPlant(grpF1, 0.65, 0.0, 23.25, 1.25);
+    addTropicalPlant(grpF1, 0.75, 0.0, 24.25, 1.05);
+    addTropicalPlant(grpF1, 4.15, 0.0, 24.25, 1.30);
+    addTropicalPlant(grpF1, 4.75, 0.0, 23.15, 0.90);
+    // Chuveirão externo em pedra natural na parede direita
+    addBox(grpF1, 0.12, 2.35, 0.95, 5.80, 1.18, 23.75, mat.stone);
+    addBox(grpF1, 0.85, 0.06, 0.95, 5.32, 0.03, 23.75, mat.woodFloor);
+    addBox(grpF1, 0.38, 0.04, 0.04, 5.56, 2.15, 23.75, mat.metalBlack);
+    addWarmLight(grpF1, 3.0, 1.8, 24.1, 0.55, 7);
+
+    // -----------------------------------------------------------------------
+    // 2º ANDAR (SUPERIOR — Nível 3,15 m a 6,00 m)
+    // -----------------------------------------------------------------------
+    // Laje do 2º andar recortada (com aberturas reais da escada e do poço de luz!)
+    addBox(grpF2, 6.00, SLAB, 6.20, 3.00, H1 + SLAB/2, 6.80, mat.woodFloor, true, true);   // Varanda + Suíte + Closet (3.70–9.90)
+    addBox(grpF2, 4.85, SLAB, 4.30, 3.575, H1 + SLAB/2, 12.05, mat.woodFloor, true, true); // Direita do vão escada (9.90–14.20)
+    addBox(grpF2, 6.00, SLAB, 1.10, 3.00, H1 + SLAB/2, 14.75, mat.woodFloor, true, true);  // Patamar central (14.20–15.30)
+    addBox(grpF2, 3.75, SLAB, 1.50, 4.125, H1 + SLAB/2, 16.05, mat.woodFloor, true, true); // Direita do poço de luz (15.30–16.80)
+    addBox(grpF2, 6.00, SLAB, 4.50, 3.00, H1 + SLAB/2, 19.05, mat.woodFloor, true, true);  // Banheiro sup + Escritório + Visita + Terraço (16.80–21.30)
+
+    // Forro ripado sob o balanço da varanda frontal (visto do térreo!)
+    addBox(grpF2, 5.84, 0.04, 1.48, 3.00, H1 - 0.01, 4.45, mat.woodSlats, false, false);
+
+    // Paredes externas laterais 2º andar (Z: 5.20 a 21.30)
+    addBox(grpF2, 0.15, H2, 16.10, 0.075, Y2 + H2/2, 13.25, mat.wallExt);
+    addBox(grpF2, 0.15, H2, 13.10, 5.925, Y2 + H2/2, 11.75, mat.wallExt); // Direita até Z=18.30 (depois abre pro Terraço)
+
+    // VARANDA FRONTAL (Z: 3.70–5.20)
+    addBox(grpF2, 5.96, 1.05, 0.05, 3.00, Y2 + 0.525, 3.72, mat.glass, false, false);
+    addBox(grpF2, 6.00, 0.05, 0.06, 3.00, Y2 + 1.05, 3.72, mat.metalBlack);
+    // Brises verticais amadeirados no lado esquerdo da varanda
+    for (let b = 0; b < 5; b++) addBox(grpF2, 0.06, H2, 0.16, 0.25 + b*0.24, Y2 + H2/2, 3.76, mat.woodSolid);
+    // 2 Poltronas na varanda
+    addBox(grpF2, 0.72, 0.42, 0.72, 4.15, Y2 + 0.21, 4.45, mat.linen);
+    addBox(grpF2, 0.72, 0.42, 0.72, 5.15, Y2 + 0.21, 4.45, mat.linen);
+
+    // 1º QUARTO — SUÍTE MASTER (Z: 5.20–8.20)
+    addBox(grpF2, 5.70, 2.45, 0.06, 3.00, Y2 + 1.225, 5.20, mat.glass, false, false); // Porta-balcão
+    addBox(grpF2, 5.70, 0.40, 0.14, 3.00, Y2 + 2.65, 5.20, mat.wallExt);
+    // Cama King + cabeceira ripada na parede sul da suíte (Z = 8.05)
+    addBox(grpF2, 3.60, 1.35, 0.08, 3.55, Y2 + 0.68, 8.12, mat.woodSlats);
+    addBox(grpF2, 1.98, 0.52, 2.08, 3.55, Y2 + 0.26, 7.05, mat.linen);
+    addBox(grpF2, 0.50, 0.46, 0.42, 2.18, Y2 + 0.23, 7.86, mat.woodSolid);
+    addBox(grpF2, 0.50, 0.46, 0.42, 4.92, Y2 + 0.23, 7.86, mat.woodSolid);
+    addWarmLight(grpF2, 3.5, Y2 + 2.4, 6.7, 0.5, 7);
+
+    // CLOSET MASTER (X: 2.25–6.00, Z: 8.20–9.90) + BANHEIRO PRIVADO SUÍTE (Z: 9.90–11.80)
+    addWall(grpF2, 2.25, 8.20, 5.85, 8.20, Y2, H2, 0.12, mat.wallInt);
+    addWall(grpF2, 2.25, 9.90, 5.85, 9.90, Y2, H2, 0.12, mat.wallInt);
+    addWall(grpF2, 2.25, 11.80, 5.85, 11.80, Y2, H2, 0.12, mat.wallInt);
+    addWall(grpF2, 2.25, 9.90, 2.25, 11.80, Y2, H2, 0.12, mat.wallInt);
+    // Armários em L do Closet
+    addBox(grpF2, 0.55, 2.55, 1.50, 5.58, Y2 + 1.28, 9.05, mat.woodSolid);
+    addBox(grpF2, 2.60, 2.55, 0.55, 4.10, Y2 + 1.28, 8.55, mat.woodSolid);
+    // Bancada dupla + Box Banheiro Privado
+    addBox(grpF2, 1.70, 0.82, 0.48, 3.55, Y2 + 0.41, 10.22, mat.granite);
+    addBox(grpF2, 0.05, 2.05, 1.70, 4.65, Y2 + 1.025, 10.85, mat.glass, false, false);
+
+    // 2º QUARTO — DEPÓSITO (X: 2.25–6.00, Z: 11.80–14.20)
+    addWall(grpF2, 2.25, 14.20, 5.85, 14.20, Y2, H2, 0.12, mat.wallInt);
+    addWall(grpF2, 2.25, 12.60, 2.25, 14.20, Y2, H2, 0.12, mat.wallInt);
+    addBox(grpF2, 0.42, 2.20, 2.15, 5.62, Y2 + 1.10, 13.00, mat.metalBlack);
+    addBox(grpF2, 2.20, 2.20, 0.42, 4.40, Y2 + 1.10, 12.10, mat.metalBlack);
+
+    // GUARDA-CORPO VÃO ESCADA + POÇO DE LUZ NO 2º ANDAR
+    addBox(grpF2, 0.04, 1.05, 4.30, 1.16, Y2 + 0.525, 12.05, mat.glass, false, false);
+    addWall(grpF2, 0.15, 15.30, 2.25, 15.30, Y2, H2, 0.12, mat.wallInt);
+    addBox(grpF2, 0.05, 2.65, 1.50, 2.25, Y2 + 1.325, 16.05, mat.glass, false, false);
+
+    // BANHEIRO SOCIAL SUPERIOR (X: 0.15–2.25, Z: 16.80–18.30 — alinhado sobre o térreo)
+    addBox(grpF2, 2.10, 1.25, 0.12, 1.20, Y2 + 0.625, 16.80, mat.wallInt);
+    addBox(grpF2, 1.40, 0.95, 0.05, 1.20, Y2 + 1.75, 16.80, mat.glass, false, false);
+    addBox(grpF2, 2.10, 0.65, 0.12, 1.20, Y2 + 2.525, 16.80, mat.wallInt);
+    addWall(grpF2, 0.15, 18.30, 2.25, 18.30, Y2, H2, 0.14, mat.wallInt);
+    addWall(grpF2, 2.25, 17.55, 2.25, 18.30, Y2, H2, 0.12, mat.wallInt);
+    addBox(grpF2, 0.95, 0.82, 0.45, 1.55, Y2 + 0.41, 18.00, mat.granite);
+
+    // 4º QUARTO — ESCRITÓRIO (X: 3.35–6.00, Z: 14.20–18.30)
+    addWall(grpF2, 3.35, 15.10, 3.35, 18.30, Y2, H2, 0.12, mat.wallInt);
+    addBox(grpF2, 2.40, 2.45, 0.06, 4.65, Y2 + 1.225, 18.30, mat.glass, false, false); // Saída pro Terraço Verde
+    addBox(grpF2, 0.72, 0.76, 2.30, 5.45, Y2 + 0.38, 16.20, mat.woodSolid); // Mesa em L
+    addBox(grpF2, 1.45, 0.76, 0.65, 4.75, Y2 + 0.38, 15.20, mat.woodSolid);
+    addBox(grpF2, 0.06, 0.40, 0.72, 5.56, Y2 + 0.98, 16.20, mat.metalBlack); // Monitor
+    addWarmLight(grpF2, 4.6, Y2 + 2.4, 16.3, 0.45, 6);
+
+    // 3º QUARTO DE VISITA (X: 0.15–3.50, Z: 18.30–21.30)
+    addWall(grpF2, 3.50, 18.30, 3.50, 21.30, Y2, H2, 0.12, mat.wallInt);
+    addBox(grpF2, 3.35, 0.90, 0.14, 1.82, Y2 + 0.45, 21.25, mat.wallExt);
+    addBox(grpF2, 2.20, 1.40, 0.06, 1.82, Y2 + 1.60, 21.25, mat.glass, false, false); // Janelão fundos
+    addBox(grpF2, 3.35, 0.55, 0.14, 1.82, Y2 + 2.575, 21.25, mat.wallExt);
+    addBox(grpF2, 1.58, 0.50, 1.98, 1.25, Y2 + 0.25, 19.65, mat.linen); // Cama casal
+    addBox(grpF2, 0.55, 2.35, 1.80, 3.15, Y2 + 1.18, 19.70, mat.woodSolid); // Armário
+
+    // TERRAÇO VERDE DOS FUNDOS (X: 3.50–6.00, Z: 18.30–21.30)
+    addBox(grpF2, 2.45, 1.05, 0.05, 4.75, Y2 + 0.525, 21.28, mat.glass, false, false);
+    addBox(grpF2, 0.05, 1.05, 2.95, 5.95, Y2 + 0.525, 19.80, mat.glass, false, false);
+    addBox(grpF2, 2.30, 0.38, 0.42, 4.75, Y2 + 0.19, 20.98, mat.wallLot); // Floreira
+    addTropicalPlant(grpF2, 4.10, Y2 + 0.32, 20.98, 0.65);
+    addTropicalPlant(grpF2, 5.25, Y2 + 0.32, 20.98, 0.72);
+
+    // -----------------------------------------------------------------------
+    // COBERTURA (PLATIBANDA MODERNA COM ABERTURA DO POÇO DE LUZ E TERRAÇO)
+    // -----------------------------------------------------------------------
+    const matRoof = new THREE.MeshStandardMaterial({ color: 0xcbd0d6, roughness: 0.7 });
+    addBox(grpRoof, 6.00, 0.18, 11.60, 3.00, Y_ROOF + 0.09, 9.50, matRoof);   // Frente até Z=15.30
+    addBox(grpRoof, 3.75, 0.18, 1.50, 4.125, Y_ROOF + 0.09, 16.05, matRoof);  // Lado direito do Poço de Luz
+    addBox(grpRoof, 6.00, 0.18, 1.50, 3.00, Y_ROOF + 0.09, 17.55, matRoof);   // Sobre Banheiro Sup + Escritório
+    addBox(grpRoof, 3.50, 0.18, 3.00, 1.75, Y_ROOF + 0.09, 19.80, matRoof);   // Sobre Quarto de Visita (deixa Terraço aberto!)
+    // Platibandas limpas
+    addBox(grpRoof, 6.04, 0.85, 0.18, 3.00, Y_ROOF + 0.425, 3.74, mat.wallExt);  // Platibanda frontal
+    addBox(grpRoof, 0.18, 0.85, 17.60, 0.08, Y_ROOF + 0.425, 12.50, mat.wallExt);
+    addBox(grpRoof, 0.18, 0.85, 14.65, 5.92, Y_ROOF + 0.425, 11.02, mat.wallExt);
+    addBox(grpRoof, 3.55, 0.85, 0.18, 1.78, Y_ROOF + 0.425, 21.26, mat.wallExt);
+    // Detalhe em ripado na testa frontal da fachada
+    addBox(grpRoof, 5.84, 0.06, 1.48, 3.00, Y_ROOF - 0.02, 4.45, mat.woodSlats, false, false);
+    // Pergolado sobre o Terraço Verde do 2º andar
+    for (let v = 0; v < 5; v++) {
+      addBox(grpRoof, 0.08, 0.14, 3.00, 3.75 + v * 0.52, Y_ROOF + 0.06, 19.80, mat.woodSolid);
+    }
+
+    // -----------------------------------------------------------------------
+    // ITENS DE DECORAÇÃO EDITÁVEIS EM 3D
+    // -----------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function buildDecorMesh(item) {
+      const g = new THREE.Group();
+      g.userData.itemId = item.id;
+      const mMain = new THREE.MeshStandardMaterial({ color: new THREE.Color(item.color), roughness: 0.72 });
+      const { w, d, h } = item;
+
+      if (item.type === 'plant') {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(w*0.32, w*0.24, 0.40, 12), mat.wallLot);
+        pot.position.y = 0.20; pot.castShadow = true; g.add(pot);
+        for (let i = 0; i < 6; i++) {
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(w*0.34, h*0.62, 5), mMain);
+          const a = (i / 6) * Math.PI * 2;
+          leaf.position.set(Math.cos(a)*0.12, 0.42 + h*0.34, Math.sin(a)*0.12);
+          leaf.rotation.z = Math.cos(a)*0.35; leaf.rotation.x = Math.sin(a)*0.35;
+          leaf.castShadow = true; g.add(leaf);
+        }
+      } else if (item.type === 'lamp') {
+        addBox(g, 0.30, 0.04, 0.30, 0, 0.02, 0, mat.metalBlack);
+        addBox(g, 0.04, h - 0.28, 0.04, 0, (h - 0.28)/2, 0, mat.metalBlack);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.30, 14), mat.ledWarm);
+        shade.position.y = h - 0.16; g.add(shade);
+      } else if (item.type === 'table_round') {
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(w/2, w/2, 0.06, 20), mMain);
+        top.position.y = h - 0.03; top.castShadow = true; g.add(top);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, h - 0.06, 12), mat.metalBlack);
+        leg.position.y = (h - 0.06)/2; g.add(leg);
+      } else if (item.type === 'armchair') {
+        addBox(g, w, h*0.46, d, 0, h*0.23, 0, mMain);
+        addBox(g, w, h*0.54, d*0.24, 0, h*0.70, -d*0.38, mMain);
+      } else {
+        addBox(g, w, h, d, 0, h/2, 0, mMain);
+      }
+
+      if (item.id === state.selectedItemId) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(Math.max(w, d)*0.55, Math.max(w, d)*0.63, 28),
+          new THREE.MeshBasicMaterial({ color: 0xd4a373, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+      }
+
+      const baseY = item.floor === 2 ? Y2 : 0;
+      g.position.set(item.x, baseY, item.z);
+      g.rotation.y = (item.rot || 0) * Math.PI / 180;
+      return g;
+    }
+
+    function syncDecor3D() {
+      while (grpDecor.children.length) grpDecor.remove(grpDecor.children[0]);
+      state.items.forEach(item => {
+        if (state.cut === 'f1' && item.floor === 2) return;
+        grpDecor.add(buildDecorMesh(item));
+      });
+    }
+
+    // Clique no 3D para selecionar item adicionado
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (state.mode !== 'orbit') return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(grpDecor.children, true);
+      if (hits.length) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.itemId) obj = obj.parent;
+        if (obj && obj.userData.itemId) {
+          state.selectedItemId = obj.userData.itemId;
+          syncDecor3D();
+          renderInspector();
+          openTab('decor');
+        }
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // ILUMINAÇÃO & CORTES DE PAVIMENTO
+    // -----------------------------------------------------------------------
+    function applyLighting(preset) {
+      state.light = preset;
+      if (preset === 'day') {
+        scene.background.setHex(0xcce0f5); scene.fog.color.setHex(0xcce0f5);
+        sunLight.color.setHex(0xfff6e5); sunLight.intensity = 1.38; sunLight.position.set(-14, 22, -10);
+        hemiLight.intensity = 0.72; renderer.toneMappingExposure = 1.08;
+        mat.ledWarm.emissiveIntensity = 0.35;
+        warmLights.forEach(w => w.light.intensity = w.base * 0.25);
+      } else if (preset === 'golden') {
+        scene.background.setHex(0xdfa878); scene.fog.color.setHex(0xd9a173);
+        sunLight.color.setHex(0xff9e54); sunLight.intensity = 1.45; sunLight.position.set(-22, 8.5, 4);
+        hemiLight.intensity = 0.48; renderer.toneMappingExposure = 1.02;
+        mat.ledWarm.emissiveIntensity = 1.35;
+        warmLights.forEach(w => w.light.intensity = w.base * 1.15);
+      } else {
+        scene.background.setHex(0x0d1522); scene.fog.color.setHex(0x0d1522);
+        sunLight.color.setHex(0x6e8cb8); sunLight.intensity = 0.28; sunLight.position.set(10, 18, -12);
+        hemiLight.intensity = 0.22; renderer.toneMappingExposure = 1.05;
+        mat.ledWarm.emissiveIntensity = 2.4;
+        warmLights.forEach(w => w.light.intensity = w.base * 2.0);
+      }
+    }
+
+    function applyCut(cut) {
+      state.cut = cut;
+      grpF1.visible = true;
+      grpF2.visible = (cut === 'full' || cut === 'f2');
+      grpRoof.visible = (cut === 'full');
+      syncDecor3D();
+      drawMinimap();
+      if (state.mode === 'plan2d') drawPlan2D();
+    }
+
+    // -----------------------------------------------------------------------
+    // TRANSIÇÃO SUAVE DE CÂMERA + PASSEIO 1ª PESSOA
+    // -----------------------------------------------------------------------
+    let camAnim = null;
+    function flyTo(posArr, targetArr) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...posArr),
+        startTgt: controls.target.clone(),
+        endTgt: new THREE.Vector3(...targetArr),
+        t: 0
+      };
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => { keys[e.code] = true; });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    let fpDragging = false, lastX = 0, lastY = 0;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (state.mode === 'fp') { fpDragging = true; lastX = e.clientX; lastY = e.clientY; }
+    });
+    window.addEventListener('pointermove', e => {
+      if (!fpDragging || state.mode !== 'fp') return;
+      state.fpYaw -= (e.clientX - lastX) * 0.0045;
+      state.fpPitch = Math.max(-0.55, Math.min(0.55, state.fpPitch - (e.clientY - lastY) * 0.0035));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { fpDragging = false; });
+
+    const dpadHold = { fwd:false, back:false, left:false, right:false };
+    document.querySelectorAll('.dpad button').forEach(btn => {
+      const dir = btn.dataset.move;
+      btn.addEventListener('pointerdown', () => dpadHold[dir] = true);
+      btn.addEventListener('pointerup', () => dpadHold[dir] = false);
+      btn.addEventListener('pointerleave', () => dpadHold[dir] = false);
+    });
+
+    function detectRoom(x, z, floor) {
+      const list = floor === 2 ? ROOMS_F2 : ROOMS_F1;
+      for (const r of list) {
+        if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return r.name;
+      }
+      return floor === 2 ? '2º Andar' : 'Térreo';
+    }
+
+    let prevTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      if (state.mode === 'orbit') {
+        if (camAnim) {
+          camAnim.t = Math.min(1, camAnim.t + dt * 2.2);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTgt, camAnim.endTgt, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+        controls.update();
+      } else if (state.mode === 'fp') {
+        const speed = 3.2 * dt;
+        const fwd = new THREE.Vector3(-Math.sin(state.fpYaw), 0, -Math.cos(state.fpYaw));
+        const right = new THREE.Vector3(Math.cos(state.fpYaw), 0, -Math.sin(state.fpYaw));
+        if (keys['KeyW'] || keys['ArrowUp'] || dpadHold.fwd) state.fpPos.addScaledVector(fwd, speed);
+        if (keys['KeyS'] || keys['ArrowDown'] || dpadHold.back) state.fpPos.addScaledVector(fwd, -speed);
+        if (keys['KeyA'] || keys['ArrowLeft'] || dpadHold.left) state.fpPos.addScaledVector(right, -speed);
+        if (keys['KeyD'] || keys['ArrowRight'] || dpadHold.right) state.fpPos.addScaledVector(right, speed);
+
+        state.fpPos.x = Math.max(0.35, Math.min(LOT_W - 0.35, state.fpPos.x));
+        state.fpPos.z = Math.max(0.35, Math.min(LOT_L - 0.35, state.fpPos.z));
+        state.fpPos.y = (state.fpFloor === 2 ? Y2 : 0) + 1.65;
+
+        camera.position.copy(state.fpPos);
+        const look = state.fpPos.clone().add(new THREE.Vector3(
+          -Math.sin(state.fpYaw) * Math.cos(state.fpPitch),
+          Math.sin(state.fpPitch),
+          -Math.cos(state.fpYaw) * Math.cos(state.fpPitch)
+        ));
+        camera.lookAt(look);
+
+        document.getElementById('fpRoomName').textContent = detectRoom(state.fpPos.x, state.fpPos.z, state.fpFloor);
+        document.getElementById('fpCoords').textContent = `${state.fpFloor}º Andar · X: ${state.fpPos.x.toFixed(2)} m · Z: ${state.fpPos.z.toFixed(2)} m`;
+        drawMinimap();
+      }
+
+      if (state.mode !== 'plan2d') renderer.render(scene, camera);
+    }
+
+    // Expor helpers internos para UI
+    window._studio3d = { applyLighting, applyCut, flyTo, syncDecor3D };
+    syncDecor3D();
+    applyLighting('day');
+    animate(performance.now());
+  }
+
+  // =========================================================================
+  // 4. PLANTA TÉCNICA 2D INTERATIVA (ESCALA REAL 6,00 × 25,00 m)
+  // =========================================================================
+  const canvas2d = document.getElementById('viewport2d');
+  const ctx2d = canvas2d.getContext('2d');
+  let view2d = { zoom: 28, panX: 0, panY: 0, dragging: false, dragItem: null, lx: 0, ly: 0 };
+
+  function resizeAll() {
+    if (webglReady) {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas2d.width = window.innerWidth * dpr;
+    canvas2d.height = window.innerHeight * dpr;
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (state.mode === 'plan2d') drawPlan2D();
+  }
+  window.addEventListener('resize', resizeAll);
+
+  function getPlanOrigin() {
+    const drawW = LOT_W * view2d.zoom;
+    const drawH = LOT_L * view2d.zoom;
+    return {
+      ox: (window.innerWidth - drawW) / 2 + 80 + view2d.panX,
+      oy: (window.innerHeight - drawH) / 2 + 24 + view2d.panY
+    };
+  }
+
+  function drawPlan2D() {
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.fillStyle = '#f4f1ea';
+    ctx2d.fillRect(0, 0, w, h);
+
+    const floor = state.cut === 'f2' ? 2 : 1;
+    const rooms = floor === 2 ? ROOMS_F2 : ROOMS_F1;
+    const z = view2d.zoom;
+    const { ox, oy } = getPlanOrigin();
+
+    // Título da prancha
+    ctx2d.fillStyle = '#22262b';
+    ctx2d.font = '700 15px Segoe UI, sans-serif';
+    ctx2d.fillText(`PLANTA TÉCNICA HUMANIZADA — ${floor}º ANDAR (6,00 × 25,00 m)`, ox, oy - 24);
+    ctx2d.fillStyle = '#6c727a';
+    ctx2d.font = '500 11px Segoe UI, sans-serif';
+    ctx2d.fillText('Rua Curió, nº 65 · Serra/ES · Arraste itens adicionados diretamente na planta · Scroll para Zoom', ox, oy - 8);
+
+    // Cômodos
+    rooms.forEach(r => {
+      const rx = ox + r.x1 * z, ry = oy + r.z1 * z;
+      const rw = (r.x2 - r.x1) * z, rh = (r.z2 - r.z1) * z;
+      ctx2d.fillStyle = r.color;
+      ctx2d.fillRect(rx, ry, rw, rh);
+
+      // Grama em quadrados na entrada
+      if (r.id === 'jardim') {
+        ctx2d.fillStyle = '#529a50';
+        ctx2d.fillRect(rx + 2, ry + 2, rw - 4, rh - 4);
+        ctx2d.fillStyle = '#e7e4dc';
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 2; col++) {
+            ctx2d.fillRect(ox + (0.30 + col*1.16)*z, oy + (0.23 + row*1.22)*z, 0.84*z, 0.84*z);
+          }
+        }
+      }
+      // Degraus da escada linear
+      if (r.id === 'escada' || r.id === 'vao_escada') {
+        ctx2d.strokeStyle = '#6e5842'; ctx2d.lineWidth = 1;
+        for (let s = 0; s < 16; s++) {
+          const sy = ry + (s / 16) * rh;
+          ctx2d.beginPath(); ctx2d.moveTo(rx, sy); ctx2d.lineTo(rx + rw, sy); ctx2d.stroke();
+        }
+      }
+      // X no poço de luz
+      if (r.id === 'poco' || r.id === 'poco2') {
+        ctx2d.strokeStyle = '#3c7a49'; ctx2d.setLineDash([4,4]); ctx2d.lineWidth = 1.2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(rx, ry); ctx2d.lineTo(rx+rw, ry+rh);
+        ctx2d.moveTo(rx+rw, ry); ctx2d.lineTo(rx, ry+rh);
+        ctx2d.stroke(); ctx2d.setLineDash([]);
+      }
+
+      ctx2d.strokeStyle = '#24292e';
+      ctx2d.lineWidth = 2;
+      ctx2d.strokeRect(rx, ry, rw, rh);
+
+      ctx2d.fillStyle = '#1b1f24';
+      ctx2d.font = '700 10px Segoe UI, sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.fillText(r.name, rx + rw/2, ry + rh/2 - 2);
+      ctx2d.fillStyle = '#555d66';
+      ctx2d.font = '500 9px Segoe UI, sans-serif';
+      const area = ((r.x2 - r.x1)*(r.z2 - r.z1)).toFixed(1);
+      ctx2d.fillText(`${(r.x2-r.x1).toFixed(2)}×${(r.z2-r.z1).toFixed(2)} m (${area} m²)`, rx + rw/2, ry + rh/2 + 10);
+      ctx2d.textAlign = 'left';
+    });
+
+    // Destaque do fluxo atrás do sofá no 1º andar
+    if (floor === 1) {
+      ctx2d.strokeStyle = '#2b7a52'; ctx2d.lineWidth = 2; ctx2d.setLineDash([5, 4]);
+      ctx2d.beginPath();
+      ctx2d.moveTo(ox + 0.65*z, oy + 5.2*z);
+      ctx2d.lineTo(ox + 0.65*z, oy + 10.1*z);
+      ctx2d.lineTo(ox + 2.20*z, oy + 10.1*z);
+      ctx2d.stroke(); ctx2d.setLineDash([]);
+      // Sofá e Bancada Granito Preto
+      ctx2d.fillStyle = '#b7a996'; ctx2d.fillRect(ox + 1.65*z, oy + 6.2*z, 0.95*z, 2.65*z);
+      ctx2d.fillStyle = '#191b1f'; ctx2d.fillRect(ox + 2.88*z, oy + 9.90*z, 2.95*z, 0.75*z);
+      ctx2d.fillRect(ox + 5.15*z, oy + 10.65*z, 0.68*z, 3.55*z);
+    }
+
+    // Cotas externas
+    ctx2d.strokeStyle = '#333'; ctx2d.lineWidth = 1;
+    ctx2d.beginPath(); ctx2d.moveTo(ox, oy + LOT_L*z + 14); ctx2d.lineTo(ox + LOT_W*z, oy + LOT_L*z + 14); ctx2d.stroke();
+    ctx2d.fillStyle = '#222'; ctx2d.font = '700 11px Segoe UI'; ctx2d.textAlign = 'center';
+    ctx2d.fillText('6,00 m (FRENTE — RUA CURIÓ)', ox + (LOT_W*z)/2, oy - 38);
+    ctx2d.fillText('6,00 m (FUNDOS)', ox + (LOT_W*z)/2, oy + LOT_L*z + 28);
+    ctx2d.textAlign = 'left';
+
+    // Itens editáveis de decoração na planta 2D
+    state.items.filter(it => it.floor === floor).forEach(it => {
+      const ix = ox + it.x * z, iy = oy + it.z * z;
+      ctx2d.save();
+      ctx2d.translate(ix, iy);
+      ctx2d.rotate((it.rot || 0) * Math.PI / 180);
+      ctx2d.fillStyle = it.color;
+      ctx2d.fillRect((-it.w/2)*z, (-it.d/2)*z, it.w*z, it.d*z);
+      ctx2d.strokeStyle = it.id === state.selectedItemId ? '#d4a373' : '#1b1f24';
+      ctx2d.lineWidth = it.id === state.selectedItemId ? 3 : 1.2;
+      ctx2d.strokeRect((-it.w/2)*z, (-it.d/2)*z, it.w*z, it.d*z);
+      ctx2d.restore();
+    });
+  }
+
+  canvas2d.addEventListener('wheel', e => {
+    e.preventDefault();
+    view2d.zoom = Math.max(14, Math.min(56, view2d.zoom * (e.deltaY < 0 ? 1.1 : 0.91)));
+    drawPlan2D();
+  }, { passive: false });
+
+  canvas2d.addEventListener('pointerdown', e => {
+    const floor = state.cut === 'f2' ? 2 : 1;
+    const { ox, oy } = getPlanOrigin();
+    const mx = (e.clientX - ox) / view2d.zoom;
+    const mz = (e.clientY - oy) / view2d.zoom;
+
+    const hit = state.items.find(it => it.floor === floor && Math.abs(it.x - mx) <= it.w*0.6 && Math.abs(it.z - mz) <= it.d*0.6);
+    if (hit) {
+      state.selectedItemId = hit.id;
+      view2d.dragItem = hit;
+      renderInspector();
+      drawPlan2D();
+      if (window._studio3d) window._studio3d.syncDecor3D();
+    } else {
+      view2d.dragging = true;
+      view2d.lx = e.clientX; view2d.ly = e.clientY;
+    }
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (state.mode !== 'plan2d') return;
+    if (view2d.dragItem) {
+      const { ox, oy } = getPlanOrigin();
+      view2d.dragItem.x = Math.max(0.3, Math.min(LOT_W - 0.3, (e.clientX - ox) / view2d.zoom));
+      view2d.dragItem.z = Math.max(0.3, Math.min(LOT_L - 0.3, (e.clientY - oy) / view2d.zoom));
+      saveItems();
+      drawPlan2D();
+      renderInspector();
+      if (window._studio3d) window._studio3d.syncDecor3D();
+    } else if (view2d.dragging) {
+      view2d.panX += e.clientX - view2d.lx;
+      view2d.panY += e.clientY - view2d.ly;
+      view2d.lx = e.clientX; view2d.ly = e.clientY;
+      drawPlan2D();
+    }
+  });
+
+  window.addEventListener('pointerup', () => { view2d.dragging = false; view2d.dragItem = null; });
+
+  // =========================================================================
+  // 5. MINIMAPA SINCRONIZADO
+  // =========================================================================
+  const miniCanvas = document.getElementById('minimap');
+  const mctx = miniCanvas.getContext('2d');
+
+  function drawMinimap() {
+    const floor = state.mode === 'fp' ? state.fpFloor : (state.cut === 'f2' ? 2 : 1);
+    document.getElementById('minimapTitle').textContent = `Planta 6×25 m · ${floor}º Andar`;
+    mctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+    const sx = miniCanvas.width / LOT_W;
+    const sy = miniCanvas.height / LOT_L;
+    const rooms = floor === 2 ? ROOMS_F2 : ROOMS_F1;
+    rooms.forEach(r => {
+      mctx.fillStyle = r.color;
+      mctx.fillRect(r.x1 * sx, r.z1 * sy, (r.x2 - r.x1) * sx, (r.z2 - r.z1) * sy);
+      mctx.strokeStyle = 'rgba(20,25,33,0.75)';
+      mctx.lineWidth = 0.8;
+      mctx.strokeRect(r.x1 * sx, r.z1 * sy, (r.x2 - r.x1) * sx, (r.z2 - r.z1) * sy);
+    });
+    if (state.mode === 'fp') {
+      const px = state.fpPos.x * sx, py = state.fpPos.z * sy;
+      mctx.fillStyle = '#e63946';
+      mctx.beginPath(); mctx.arc(px, py, 4, 0, Math.PI * 2); mctx.fill();
+      mctx.strokeStyle = '#e63946'; mctx.lineWidth = 2;
+      mctx.beginPath();
+      mctx.moveTo(px, py);
+      mctx.lineTo(px - Math.sin(state.fpYaw)*12, py - Math.cos(state.fpYaw)*12);
+      mctx.stroke();
+    }
+  }
+
+  // =========================================================================
+  // 6. INTERFACE, BOTÕES, CATÁLOGO E INSPETOR
+  // =========================================================================
+  window.setMode = function(mode) {
+    state.mode = mode;
+    document.querySelectorAll('#modeSeg .btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    document.getElementById('viewport3d').style.display = mode === 'plan2d' ? 'none' : 'block';
+    document.getElementById('viewport2d').style.display = mode === 'plan2d' ? 'block' : 'none';
+    document.getElementById('fpHud').classList.toggle('visible', mode === 'fp');
+    document.getElementById('minimapWrap').style.display = mode === 'plan2d' ? 'none' : 'flex';
+    if (webglReady) controls.enabled = (mode === 'orbit');
+    if (mode === 'fp' && window._studio3d) {
+      window._studio3d.applyCut('full');
+      document.querySelectorAll('#cutSeg .btn').forEach(b => b.classList.toggle('active', b.dataset.cut === 'full'));
+    }
+    if (mode === 'plan2d') drawPlan2D();
+    drawMinimap();
+  };
+
+  function openTab(tabName) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+    document.getElementById('tab-cameras').style.display = tabName === 'cameras' ? 'flex' : 'none';
+    document.getElementById('tab-decor').style.display = tabName === 'decor' ? 'flex' : 'none';
+  }
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.tab)));
+  document.getElementById('sidebarToggle').addEventListener('click', () => {
+    const sb = document.getElementById('sidebar');
+    sb.classList.toggle('collapsed');
+    document.getElementById('sidebarToggle').textContent = sb.classList.contains('collapsed') ? '❯' : '❮';
+  });
+
+  document.querySelectorAll('#modeSeg .btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('#cutSeg .btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#cutSeg .btn').forEach(x => x.classList.toggle('active', x === b));
+    if (window._studio3d) window._studio3d.applyCut(b.dataset.cut);
+    else { state.cut = b.dataset.cut; drawPlan2D(); }
+  }));
+  document.querySelectorAll('#lightSeg .btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#lightSeg .btn').forEach(x => x.classList.toggle('active', x === b));
+    if (window._studio3d) window._studio3d.applyLighting(b.dataset.light);
+  }));
+
+  document.getElementById('btnSwitchFloor').addEventListener('click', () => {
+    state.fpFloor = state.fpFloor === 1 ? 2 : 1;
+    state.fpPos.set(state.fpFloor === 2 ? 2.8 : 0.65, (state.fpFloor === 2 ? Y2 : 0) + 1.65, state.fpFloor === 2 ? 14.7 : 10.2);
+    document.getElementById('btnSwitchFloor').textContent = state.fpFloor === 1 ? 'Subir 2º Andar' : 'Descer 1º Andar';
+    drawMinimap();
+  });
+
+  // Popular lista de câmeras/ambientes
+  const listF1 = document.getElementById('presetListF1');
+  const listF2 = document.getElementById('presetListF2');
+  PRESETS.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.innerHTML = `<strong>${p.label}</strong><span>${p.sub}</span>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('infoPill').innerHTML = `<strong>${p.label}</strong>${p.sub}`;
+      if (state.mode === 'fp') {
+        state.fpFloor = p.floor;
+        state.fpPos.set(...p.fp);
+        state.fpYaw = p.yaw || 0;
+        document.getElementById('btnSwitchFloor').textContent = state.fpFloor === 1 ? 'Subir 2º Andar' : 'Descer 1º Andar';
+      } else {
+        document.querySelectorAll('#cutSeg .btn').forEach(x => x.classList.toggle('active', x.dataset.cut === p.cut));
+        if (window._studio3d) {
+          window._studio3d.applyCut(p.cut);
+          window._studio3d.flyTo(p.pos, p.target);
+        }
+      }
+      drawMinimap();
+    });
+    (p.floor === 2 ? listF2 : listF1).appendChild(btn);
+  });
+
+  // Popular catálogo de decoração
+  const catGrid = document.getElementById('catalogGrid');
+  CATALOG.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-item';
+    btn.innerHTML = `${c.label}<small>${c.dims}</small>`;
+    btn.addEventListener('click', () => {
+      const floor = state.cut === 'f2' ? 2 : 1;
+      const newItem = {
+        id: 'it_' + Date.now() + '_' + Math.floor(Math.random()*999),
+        type: c.type, label: c.label,
+        floor, w: c.w, d: c.d, h: c.h, color: c.color,
+        x: 3.2, z: floor === 1 ? 8.0 : 6.8, rot: 0
+      };
+      state.items.push(newItem);
+      state.selectedItemId = newItem.id;
+      saveItems();
+      if (window._studio3d) window._studio3d.syncDecor3D();
+      if (state.mode === 'plan2d') drawPlan2D();
+      renderInspector();
+    });
+    catGrid.appendChild(btn);
+  });
+
+  function renderInspector() {
+    const box = document.getElementById('inspectorBox');
+    const item = state.items.find(i => i.id === state.selectedItemId);
+    if (!item) {
+      box.innerHTML = '<div style="font-size:11px;color:var(--muted);">Clique em um item adicionado (no 3D ou na Planta 2D) para mover, girar, trocar cor ou excluir.</div>';
+      return;
+    }
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:12px;color:var(--accent);">${item.label} (${item.floor}º Andar)</strong>
+        <button class="btn danger" id="delItemBtn" style="padding:4px 8px;font-size:11px;">Excluir</button>
+      </div>
+      <div class="prop-row">
+        <header><span>Largura X (0–6 m)</span><span>${item.x.toFixed(2)} m</span></header>
+        <input type="range" id="rngX" min="0.4" max="5.6" step="0.05" value="${item.x}">
+      </div>
+      <div class="prop-row">
+        <header><span>Comprimento Z (0–25 m)</span><span>${item.z.toFixed(2)} m</span></header>
+        <input type="range" id="rngZ" min="0.4" max="24.6" step="0.05" value="${item.z}">
+      </div>
+      <div class="prop-row">
+        <header><span>Rotação</span><span>${item.rot}°</span></header>
+        <input type="range" id="rngRot" min="0" max="355" step="5" value="${item.rot}">
+      </div>
+      <div class="prop-row">
+        <header><span>Cor / Acabamento</span></header>
+        <div class="color-row">${SWATCHES.map(col => `<div class="swatch" data-col="${col}" style="background:${col};"></div>`).join('')}</div>
+      </div>
+    `;
+    box.querySelector('#rngX').addEventListener('input', e => {
+      item.x = parseFloat(e.target.value); updateItemUI();
+    });
+    box.querySelector('#rngZ').addEventListener('input', e => {
+      item.z = parseFloat(e.target.value); updateItemUI();
+    });
+    box.querySelector('#rngRot').addEventListener('input', e => {
+      item.rot = parseInt(e.target.value, 10); updateItemUI();
+    });
+    box.querySelectorAll('.swatch').forEach(sw => sw.addEventListener('click', () => {
+      item.color = sw.dataset.col; updateItemUI();
+    }));
+    box.querySelector('#delItemBtn').addEventListener('click', () => {
+      state.items = state.items.filter(i => i.id !== item.id);
+      state.selectedItemId = null;
+      saveItems();
+      if (window._studio3d) window._studio3d.syncDecor3D();
+      if (state.mode === 'plan2d') drawPlan2D();
+      renderInspector();
+    });
+  }
+
+  function updateItemUI() {
+    saveItems();
+    if (window._studio3d) window._studio3d.syncDecor3D();
+    if (state.mode === 'plan2d') drawPlan2D();
+    renderInspector();
+  }
+
+  document.getElementById('btnExportJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ projeto: 'Casa Rua Curió 65 - 6x25m', decoracao: state.items }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'curio65_studio_projeto.json';
+    a.click();
+  });
+
+  document.getElementById('btnResetDecor').addEventListener('click', () => {
+    state.items = []; state.selectedItemId = null;
+    saveItems();
+    if (window._studio3d) window._studio3d.syncDecor3D();
+    if (state.mode === 'plan2d') drawPlan2D();
+    renderInspector();
+  });
+
+  resizeAll();
+  drawMinimap();
+})();
+</script>
+</body>
+</html>
